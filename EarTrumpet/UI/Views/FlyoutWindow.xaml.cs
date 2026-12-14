@@ -1,4 +1,4 @@
-﻿using EarTrumpet.Extensions;
+using EarTrumpet.Extensions;
 using EarTrumpet.Interop;
 using EarTrumpet.Interop.Helpers;
 using EarTrumpet.UI.Helpers;
@@ -94,6 +94,8 @@ namespace EarTrumpet.UI.Views
                     break;
             }
         }
+
+        internal void UpdateChannelLayout() => OnWindowsSizeInvalidated(this, null);
 
         private void OnWindowsSizeInvalidated(object sender, object e)
         {

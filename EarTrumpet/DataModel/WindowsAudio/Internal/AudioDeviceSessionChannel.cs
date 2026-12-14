@@ -1,12 +1,15 @@
-﻿using EarTrumpet.Interop.MMDeviceAPI;
+using EarTrumpet.Interop.MMDeviceAPI;
 using System;
 using System.ComponentModel;
 using System.Windows.Threading;
 
 namespace EarTrumpet.DataModel.WindowsAudio.Internal
 {
-    class AudioDeviceSessionChannel : BindableBase, INotifyPropertyChanged, IAudioDeviceSessionChannel
+    class AudioDeviceSessionChannel : BindableBase, INotifyPropertyChanged, IAudioDeviceSessionChannel, IChannelPeak
     {
+        internal volatile float Sample;
+        public float Peak => Sample * Level;
+
         public float Level
         {
             get => _level;

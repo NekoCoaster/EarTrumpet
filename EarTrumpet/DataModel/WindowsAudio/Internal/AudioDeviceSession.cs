@@ -1,4 +1,4 @@
-﻿using EarTrumpet.DataModel.AppInformation;
+using EarTrumpet.DataModel.AppInformation;
 using EarTrumpet.DataModel.Audio;
 using EarTrumpet.Extensions;
 using EarTrumpet.Interop;
@@ -85,6 +85,7 @@ namespace EarTrumpet.DataModel.WindowsAudio.Internal
         public string ExeName => _appInfo.ExeName;
         public string IconPath { get; private set; }
         public Guid GroupingParam { get; private set; }
+        private float[] _meterBuffer = Array.Empty<float>();
         public float PeakValue1 { get; private set; }
         public float PeakValue2 { get; private set; }
         public bool IsDesktopApp => _appInfo.IsDesktopApp;
@@ -233,9 +234,12 @@ namespace EarTrumpet.DataModel.WindowsAudio.Internal
 
         public void UpdatePeakValueBackground()
         {
-            var newValues = Helpers.ReadPeakValues(_meter);
-            PeakValue1 = newValues[0];
-            PeakValue2 = newValues[1];
+            Helpers.ReadPeakValues(_meter, ref _meterBuffer);
+            PeakValue1 = _meterBuffer.Length > 0 ? _meterBuffer[0] : 0;
+            PeakValue2 = _meterBuffer.Length > 1 ? _meterBuffer[1] : PeakValue1;
+            var gain = _isMuted ? 0f : _volume;
+            for (int i = 0; i < _channels.Channels.Count; i++)
+                _channels.Channels[i].Sample = i < _meterBuffer.Length ? _meterBuffer[i] * gain : 0f;
         }
 
         private void ChooseDisplayName(string displayNameFromSession)

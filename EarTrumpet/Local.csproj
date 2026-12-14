@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>EarTrumpet</AssemblyName>
+    <RootNamespace>EarTrumpet</RootNamespace>
+    <PlatformTarget>x86</PlatformTarget>
+    <Version>2.3.0-channels.1</Version>
+    <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
+    <GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
+    <GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
+    <ApplicationIcon>Assets\Icon-Light.ico</ApplicationIcon>
+    <ApplicationManifest>App.manifest</ApplicationManifest>
+    <LangVersion>latest</LangVersion>
+    <DefineConstants>TRACE;X86</DefineConstants>
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Remove="UI\Controls\SearchBox.xaml" />
+    <Resource Include="Assets\*.ico;Assets\*.png;Assets\*.gif" />
+    <Reference Include="System.ComponentModel.Composition;System.Configuration;System.Drawing;System.Management;System.Net.Http;System.Runtime.Serialization;System.Windows.Forms;System.Xaml" />
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.1" />
+    <PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
+    <PackageReference Include="Bugsnag" Version="2.2.0" />
+    <PackageReference Include="Bugsnag.ConfigurationSection" Version="2.2.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="XamlAnimatedGif" Version="2.1.0" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(ChannelTests)'=='true'">
+    <DefineConstants>$(DefineConstants);CHANNEL_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ChannelTests)'=='true'">
+    <Compile Include="..\ChannelTests\Smoke.cs" />
+  </ItemGroup>
+</Project>

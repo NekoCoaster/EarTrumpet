@@ -55,6 +55,9 @@ namespace EarTrumpet
             Settings = new AppSettings();
             _errorReporter = new ErrorReporter(Settings);
 
+#if CHANNEL_TEST
+            if (Environment.GetEnvironmentVariable("EARTRUMPET_TEST") == "1") { CheckChannels(); return; }
+#endif
             if (SingleInstanceAppMutex.TakeExclusivity())
             {
                 Exit += (_, __) => SingleInstanceAppMutex.ReleaseExclusivity();
@@ -128,7 +131,6 @@ namespace EarTrumpet
                 var hWndTray = WindowsTaskbar.GetTrayToolbarWindowHwnd();
                 var hWndTooltip = User32.SendMessage(hWndTray, User32.TB_GETTOOLTIPS, IntPtr.Zero, IntPtr.Zero);
                 User32.SendMessage(hWndTooltip, User32.TTM_POPUP, IntPtr.Zero, IntPtr.Zero);
-                
                 CollectionViewModel.Default?.IncrementVolume(Math.Sign(wheelDelta) * 2);
             }
         }
@@ -291,7 +293,7 @@ namespace EarTrumpet
         {
             foreach (var device in CollectionViewModel.AllDevices.Where(d => !d.IsMuted))
             {
-                // if device is not muted but will be muted by 
+                // if device is not muted but will be muted by
                 bool wasMuted = device.IsMuted;
                 // device.IncrementVolume(-2);
                 device.Volume -= 2;

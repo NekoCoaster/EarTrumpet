@@ -1,4 +1,4 @@
-﻿using EarTrumpet.DataModel.Audio;
+using EarTrumpet.DataModel.Audio;
 using EarTrumpet.Extensions;
 using EarTrumpet.Interop;
 using EarTrumpet.Interop.MMDeviceAPI;
@@ -126,6 +126,7 @@ namespace EarTrumpet.DataModel.WindowsAudio.Internal
             }
         }
 
+        private float[] _meterBuffer = Array.Empty<float>();
         public float PeakValue1 { get; private set; }
         public float PeakValue2 { get; private set; }
 
@@ -175,9 +176,12 @@ namespace EarTrumpet.DataModel.WindowsAudio.Internal
 
         public void UpdatePeakValue()
         {
-            var newValues = Helpers.ReadPeakValues(_meter);
-            PeakValue1 = newValues[0];
-            PeakValue2 = newValues[1];
+            Helpers.ReadPeakValues(_meter, ref _meterBuffer);
+            PeakValue1 = _meterBuffer.Length > 0 ? _meterBuffer[0] : 0;
+            PeakValue2 = _meterBuffer.Length > 1 ? _meterBuffer[1] : PeakValue1;
+            var gain = _isMuted ? 0f : 1f;
+            for (int i = 0; i < _channels.Channels.Count; i++)
+                _channels.Channels[i].Sample = i < _meterBuffer.Length ? _meterBuffer[i] * gain : 0f;
 
             foreach(var session in _sessions.Sessions.ToArray())
             {

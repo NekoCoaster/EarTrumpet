@@ -1,4 +1,4 @@
-﻿using Bugsnag;
+using Bugsnag;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -22,7 +22,7 @@ namespace EarTrumpet.Diagnosis
             Trace.Listeners.Clear();
             Trace.Listeners.Add(_listener);
 
-            if (_settings.IsTelemetryEnabled)
+            if (_settings.IsTelemetryEnabled && System.Configuration.ConfigurationManager.GetSection("bugsnag") != null)
             {
                 try
                 {

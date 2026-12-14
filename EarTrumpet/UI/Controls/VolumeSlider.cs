@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -24,6 +24,8 @@ namespace EarTrumpet.UI.Controls
         public static readonly DependencyProperty PeakValue2Property = DependencyProperty.Register(
           "PeakValue2", typeof(float), typeof(VolumeSlider), new PropertyMetadata(0f, new PropertyChangedCallback(PeakValueChanged)));
 
+        // Individual channel readings already include their own gain.
+        internal bool IsChannelMeter { get; set; }
         private Border _peakMeter1;
         private Border _peakMeter2;
         private Thumb _thumb;
@@ -46,6 +48,7 @@ namespace EarTrumpet.UI.Controls
             _thumb = (Thumb)GetTemplateChild("SliderThumb");
             _peakMeter1 = (Border)GetTemplateChild("PeakMeter1");
             _peakMeter2 = (Border)GetTemplateChild("PeakMeter2");
+            SizeOrVolumeOrPeakValueChanged();
         }
 
         protected override Size ArrangeOverride(Size arrangeBounds)
@@ -64,12 +67,12 @@ namespace EarTrumpet.UI.Controls
         {
             if (_peakMeter1 != null)
             {
-                _peakMeter1.Width = Math.Max(0, (ActualWidth - _thumb.ActualWidth) * PeakValue1 * (Value / 100f));
+                _peakMeter1.Width = Math.Max(0, (ActualWidth - _thumb.ActualWidth) * PeakValue1 * (IsChannelMeter ? 1 : Value / 100f));
             }
 
             if (_peakMeter2 != null)
             {
-                _peakMeter2.Width = Math.Max(0, (ActualWidth - _thumb.ActualWidth) * PeakValue2 * (Value / 100f));
+                _peakMeter2.Width = Math.Max(0, (ActualWidth - _thumb.ActualWidth) * PeakValue2 * (IsChannelMeter ? 1 : Value / 100f));
             }
         }
 

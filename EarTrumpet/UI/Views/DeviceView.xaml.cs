@@ -1,4 +1,4 @@
-﻿using EarTrumpet.UI.Helpers;
+using EarTrumpet.UI.Helpers;
 using EarTrumpet.UI.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
@@ -52,6 +52,7 @@ namespace EarTrumpet.UI.Views
 
         private void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.OriginalSource is System.Windows.Controls.Primitives.ButtonBase || e.OriginalSource is Slider) return;
             switch (e.Key)
             {
                 case Key.M:

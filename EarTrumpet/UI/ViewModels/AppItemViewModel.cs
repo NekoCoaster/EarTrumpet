@@ -1,4 +1,4 @@
-﻿using EarTrumpet.DataModel.Audio;
+using EarTrumpet.DataModel.Audio;
 using EarTrumpet.DataModel.WindowsAudio.Internal;
 using EarTrumpet.DataModel.WindowsAudio;
 using EarTrumpet.Extensions;
@@ -54,6 +54,7 @@ namespace EarTrumpet.UI.ViewModels
         }
 
         private readonly IAudioDeviceSession _session;
+        internal IAudioDeviceSession ChannelSession => _session;
         private readonly WeakReference<DeviceViewModel> _parent;
 
         internal AppItemViewModel(DeviceViewModel parent, IAudioDeviceSession session, bool isChild = false) : base(session)

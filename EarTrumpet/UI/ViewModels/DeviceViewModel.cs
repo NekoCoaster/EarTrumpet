@@ -1,4 +1,4 @@
-﻿using EarTrumpet.DataModel.Audio;
+using EarTrumpet.DataModel.Audio;
 using EarTrumpet.DataModel.WindowsAudio;
 using EarTrumpet.Extensions;
 using System;
@@ -66,6 +66,7 @@ namespace EarTrumpet.UI.ViewModels
         }
 
         protected readonly IAudioDevice _device;
+        internal EarTrumpet.DataModel.WindowsAudio.IAudioDeviceWindowsAudio ChannelDevice => _device as EarTrumpet.DataModel.WindowsAudio.IAudioDeviceWindowsAudio;
         protected readonly IAudioDeviceManager _deviceManager;
         protected readonly WeakReference<DeviceCollectionViewModel> _parent;
         private bool _isDisplayNameVisible;

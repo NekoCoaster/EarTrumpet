@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 
 namespace EarTrumpet.Interop.MMDeviceAPI
@@ -10,7 +10,7 @@ namespace EarTrumpet.Interop.MMDeviceAPI
         float GetPeakValue();
         uint GetMeteringChannelCount();
         [PreserveSig]
-        HRESULT GetChannelsPeakValues(uint u32ChannelCount, IntPtr afPeakValues);
+        HRESULT GetChannelsPeakValues(uint u32ChannelCount, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] float[] afPeakValues);
         void QueryHardwareSupport(out uint pdwHardwareSupportMask);
     }
 }

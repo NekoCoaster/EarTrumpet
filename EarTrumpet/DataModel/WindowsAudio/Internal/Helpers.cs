@@ -1,45 +1,31 @@
-﻿using EarTrumpet.Extensions;
+using EarTrumpet.Extensions;
 using EarTrumpet.Interop;
 using EarTrumpet.Interop.MMDeviceAPI;
 using System;
-using System.Runtime.InteropServices;
 
 namespace EarTrumpet.DataModel.WindowsAudio.Internal
 {
-    class Helpers
+    internal interface IChannelPeak
     {
-        public static float[] ReadPeakValues(IAudioMeterInformation meter)
+        float Peak { get; }
+    }
+
+    internal static class Helpers
+    {
+        // Reuse each meter's buffer. No unmanaged allocation per sample.
+        public static void ReadPeakValues(IAudioMeterInformation meter, ref float[] buffer)
         {
-            var ret = new float[2];
             try
             {
-                uint chanCount = meter.GetMeteringChannelCount();
-                if (chanCount > 0)
-                {
-                    var arrayPtr = Marshal.AllocHGlobal((int)chanCount * 4); // 4 bytes in float
-                    if (meter.GetChannelsPeakValues(chanCount, arrayPtr) == HRESULT.S_OK)
-                    {
-                        var values = new float[chanCount];
-                        Marshal.Copy(arrayPtr, values, 0, (int)chanCount);
-
-                        if (chanCount == 1)
-                        {
-                            ret[0] = values[0];
-                            ret[1] = values[0];
-                        }
-                        else
-                        {
-                            ret[0] = values[0];
-                            ret[1] = values[1];
-                        }
-                    }
-                }
+                uint count = meter.GetMeteringChannelCount();
+                if (buffer.Length != count) buffer = new float[count];
+                if (count > 0 && meter.GetChannelsPeakValues(count, buffer) == HRESULT.S_OK) return;
             }
             catch (Exception ex) when (ex.Is(HRESULT.AUDCLNT_E_DEVICE_INVALIDATED))
             {
-                // Expected in some cases.
+                // Clear stale levels when the output is disconnected.
             }
-            return ret;
+            Array.Clear(buffer, 0, buffer.Length);
         }
     }
 }
