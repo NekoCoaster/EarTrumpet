@@ -106,7 +106,6 @@ partial class App {
                     Verify(face.Background!=Brushes.Transparent && face.ActualWidth>sync.ActualWidth*.85,"full sync fill");
                     Click(sync);
                     Verify(face.Background==Brushes.Transparent,"sync clears");
-                    Click(sync);
                     if(n==2 || n==6){
                         foreach(var stream in new[]{data.Children.First(),quiet}){
                             int i=0;
@@ -116,7 +115,6 @@ partial class App {
                             }
                         }
                         Dispatcher.Invoke(new Action(()=>{}),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-                        if(n==2) Click(sync);
                         window.UpdateLayout();
                         // Dark palette for a standalone test window without tray theme resources.
                         foreach(var text in Descend(row).OfType<TextBlock>()) text.Foreground=Brushes.White;
@@ -137,8 +135,8 @@ partial class App {
                         var encoder=new PngBitmapEncoder();
                         encoder.Frames.Add(BitmapFrame.Create(shot));
                         using(var f=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"channels-"+n+".png")))encoder.Save(f);
-                        if(n==2) Click(sync);
                     }
+                    Click(sync);
                     slider.Value=58;
                     Verify(new[]{data.Children.First(),quiet}.All(x=>x.Channels.All(y=>Math.Abs(y.Level-.58)<.001)),"sync");
                     Click((Button)actions.Children[1]);

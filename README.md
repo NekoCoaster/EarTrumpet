@@ -6,7 +6,7 @@ An app can sound quiet even when its volume slider reads 100%. Windows also stor
 
 | Stereo | 5.1 surround |
 | --- | --- |
-| ![VRChat at 100% with both channels at 12.6%](Graphics/channels-stereo.png) | ![Six channel sliders with separate peak meters and Sync all enabled](Graphics/channels-51.png) |
+| ![VRChat at 100% with both channels at 12.6%](Graphics/channels-stereo.png) | ![Six independent channel levels with separate peak meters and Sync all turned off](Graphics/channels-51.png) |
 
 The screenshots use the WPF controls with sample levels. In the stereo example, both channels are at 12.6% even though the app slider is at 100%.
 
