@@ -10,6 +10,8 @@ using EarTrumpet.UI.Controls;
 using EarTrumpet.UI.ViewModels;
 using EarTrumpet.UI.Views;
 using System.IO;
+using System.Runtime.InteropServices;
+using EarTrumpet.DataModel.WindowsAudio.Internal;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -24,11 +26,11 @@ class FakeSession : BindableBase, IAudioDeviceSession {
     public FakeSession(int n){Channels=Enumerable.Range(0,n).Select(i=>new FakeChannel()).ToArray();}
     public IEnumerable<IAudioDeviceSessionChannel> Channels {get;}
     public IAudioDevice Parent=>null;
-    public string Id=>"channels";
+    public string Id { get; set; } = "channels";
     public string DisplayName=>"VRChat";
-    public string ExeName=>"VRChat";
+    public string ExeName { get; set; } = "VRChat";
     public string AppId=>"VRChat";
-    public string IconPath=>null;
+    public string IconPath { get; set; }
     public bool IsDesktopApp=>true;
     public bool IsSystemSoundsSession=>false;
     public int ProcessId=>0;
@@ -49,13 +51,87 @@ partial class App {
             foreach(var c in Descend(child))yield return c;
         }
     }
+    static void CheckSessionIcons(Window window)
+    {
+        string path = typeof(App).Assembly.Location;
+        string name = Path.GetFileNameWithoutExtension(path);
+        string id = "endpoint|" + path + "%b{group}|1%b123";
+        var leaf = new FakeSession(2) { Id = id, ExeName = name };
+        var group = new FakeSession(2) {
+            ExeName = name, IconPath = "missing-icon-for-test.exe",
+            Children = new ObservableCollection<IAudioDeviceSession> { new FakeSession(2), leaf }
+        };
+        Verify(UI.Helpers.SessionIconPath.Find(group, name) == path, "grouped executable fallback");
+        Verify(UI.Helpers.SessionIconPath.Resolve(id, "different") == null, "mismatched executable");
+        Verify(UI.Helpers.SessionIconPath.Resolve("endpoint|relative.exe%b{}", "relative") == null, "relative path");
+        Verify(UI.Helpers.SessionIconPath.Resolve(@"endpoint|\\server\share\test.exe%b{}", "test") == null, "network path");
+        Verify(UI.Helpers.SessionIconPath.Resolve("invalid", name) == null, "unknown session format");
+        string audioHost = Path.Combine(Environment.SystemDirectory, "audiodg.exe");
+        string nativeHost = UI.Helpers.SessionIconPath.NativePath(audioHost);
+        if (Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess)
+            Verify(nativeHost == Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                "Sysnative", "audiodg.exe"), "native Windows path before file check");
+        if (File.Exists(nativeHost))
+            Verify(UI.Helpers.SessionIconPath.Resolve("endpoint|" + audioHost + "%b{}", "audiodg") == nativeHost,
+                "native audio host icon");
+        string sibling = Environment.SystemDirectory + "Backup\\example.exe";
+        Verify(UI.Helpers.SessionIconPath.NativePath(sibling) == sibling, "system directory boundary");
+        Verify(UI.Helpers.SessionIconPath.Resolve(id.Replace(path, path + ".missing.exe"), name + ".exe.missing") == null, "missing file");
+
+        var row = new AppItemView { DataContext = new AppItemViewModel(null, group) };
+        window.Content = row;
+        window.UpdateLayout();
+        window.Dispatcher.Invoke(new Action(()=>{}),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Verify(Descend(row).OfType<ImageEx>().First().Source != null, "fallback image loaded");
+    }
+
+    static void CheckSpeakerLayouts()
+    {
+        var format = Marshal.AllocHGlobal(40);
+        try
+        {
+            Marshal.WriteInt16(format, 0, -2);
+            Marshal.WriteInt16(format, 2, 8);
+            Marshal.WriteInt16(format, 16, 22);
+            Marshal.WriteInt32(format, 20, 0x560f);
+            uint mask = AudioDevice.ReadFormatMask(format, 40);
+            Verify(mask == 0x560f && ChannelStrip.ChannelNames(8, mask).Last() == "Top FR", "5.1.2");
+            Verify(AudioDevice.ReadFormatMask(format, 39) == 0, "short format");
+            Marshal.WriteInt16(format, 2, 6);
+            Verify(AudioDevice.ReadFormatMask(format, 40) == 0, "invalid channel count");
+        }
+        finally { Marshal.FreeHGlobal(format); }
+        Verify(ChannelStrip.ChannelNames(6, 0x3f)[4] == "Back L", "rear 5.1");
+        Verify(ChannelStrip.ChannelNames(6, 0x60f)[4] == "Side L", "side 5.1");
+        Verify(ChannelStrip.ChannelNames(12, 0x2d63f).Last() == "Top BR", "7.1.4");
+        Verify(ChannelStrip.ChannelNames(2, 0x60f)[0] == "← L", "stereo on surround device");
+        Verify(ChannelStrip.ChannelNames(16, 0)[15] == "Ch 16", "unknown layout");
+    }
+
+    static void CheckDeviceReset()
+    {
+        var nested = new FakeSession(8) { Volume = .45f, IsMuted = true };
+        var group = new FakeSession(2) { Children = new ObservableCollection<IAudioDeviceSession> { nested } };
+        var stereo = new FakeSession(2);
+        var otherDevice = new FakeSession(2);
+        nested.Channels.Last().Level = stereo.Channels.First().Level = otherDevice.Channels.First().Level = .12f;
+        DeviceViewModel.ResetAppChannels(new[] { group, stereo });
+        Verify(nested.Channels.Concat(stereo.Channels).All(ch => ch.Level == 1), "all app channels");
+        Verify(nested.Volume == .45f && nested.IsMuted && otherDevice.Channels.First().Level == .12f, "reset scope");
+    }
+
     void CheckChannels(){
         string log=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"checks.txt");
         try{
             ((UI.Themes.Manager)Resources["ThemeManager"]).Load();
             var window=new Window {Width=360,Height=500,WindowStyle=WindowStyle.None,ShowInTaskbar=false,ShowActivated=false,Opacity=0,Background=Brushes.Black};
             window.Show();
-            foreach(int n in new[]{1,2,6,8,16}){
+            CheckSessionIcons(window);
+            File.AppendAllText(log, "Session icon fallback passed\n");
+            CheckSpeakerLayouts();
+            CheckDeviceReset();
+            File.AppendAllText(log, "Layouts and device reset passed\n");
+            foreach(int n in new[]{1,2,6,8,12,16}){
                 var data=new FakeSession(n);
                 var quiet=new FakeSession(n);
                 quiet.Channels.First().Level=.126f;
@@ -141,8 +217,16 @@ partial class App {
                     Verify(new[]{data.Children.First(),quiet}.All(x=>x.Channels.All(y=>Math.Abs(y.Level-.58)<.001)),"sync");
                     Click((Button)actions.Children[1]);
                     Verify(new[]{data.Children.First(),quiet}.All(x=>x.Channels.All(y=>y.Level==1)),"reset");
-                    Click(arrow);
-                    Verify(panel.Children.Count==2,"collapse");
+                    var timer = new FlyoutWindow.ChannelCollapseTimer(window, TimeSpan.FromMilliseconds(30));
+                    timer.PanelHidden();
+                    timer.PanelOpening();
+                    System.Threading.Thread.Sleep(45);
+                    Dispatcher.Invoke(new Action(()=>{}),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    Verify(panel.Children.Count == 3, "early reopen cancels collapse");
+                    timer.PanelHidden();
+                    System.Threading.Thread.Sleep(45);
+                    Dispatcher.Invoke(new Action(()=>{}),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    Verify(panel.Children.Count==2,"timed collapse");
                 }
                 File.AppendAllText(log,n+" channels passed\n");
             }
@@ -163,11 +247,22 @@ partial class App {
                 var endpoint=strips.First(p=>p.Source is DeviceViewModel);
                 var button=(Button)endpoint.Children[1];
                 int count=dev.ChannelDevice.Channels.Count();
+                var resetButton = view.ResetChannelsButton;
+                var toggleButton = view.ToggleAllButton;
+                Verify(view.ToggleAllLabel.Text == "Expand All", "initial expand action");
+                Verify(resetButton.IsVisible && toggleButton.IsVisible, "device actions visible");
+                Verify(Math.Abs(resetButton.ActualWidth - toggleButton.ActualWidth) <= 1, "equal button widths");
+                Verify(Math.Abs(resetButton.ActualWidth + toggleButton.ActualWidth + 32 - endpoint.ActualWidth) <= 1, "full width actions");
+                Verify(((TextBlock)resetButton.Content).ActualWidth <= resetButton.ActualWidth, "reset label fits");
+                File.AppendAllText(log, "Speaker mask " + ((AudioDevice)dev.ChannelDevice).SpeakerMask.ToString("X") + "\n");
                 Verify((button.Visibility==Visibility.Visible)==(count>1),"master disclosure");
                 if(count>1){
                     Click(button);window.UpdateLayout();
                     Verify(endpoint.ActualHeight>100,"master expansion");
+                    Verify(view.ToggleAllLabel.Text == "Collapse All", "single speaker expansion");
                     Click(button);
+                    window.UpdateLayout();
+                    Verify(view.ToggleAllLabel.Text == "Expand All", "last section closed");
                 }
                 System.Threading.Thread.Sleep(80);
                 manager.UpdatePeakValues();
@@ -175,13 +270,35 @@ partial class App {
                 if(appStrip!=null){
                     Click((Button)appStrip.Children[1]);window.UpdateLayout();
                     Verify(appStrip.ActualHeight>100,"app expansion");
+                    Verify(view.ToggleAllLabel.Text == "Collapse All", "single app expansion");
                     System.Threading.Thread.Sleep(80);
                     manager.UpdatePeakValues();
                     dev.UpdatePeakValueForeground();
                     var bars=Descend(appStrip).OfType<VolumeSlider>().Where(b=>b.IsChannelMeter);
                     File.AppendAllText(log,"Master "+((AppItemViewModel)appStrip.Source).PeakValue1+" "+((AppItemViewModel)appStrip.Source).PeakValue2+" Live peaks "+string.Join(", ",bars.Select(b=>b.PeakValue1.ToString("F4")))+"\n");
-                    Click((Button)appStrip.Children[1]);
                 }
+                if (appStrip != null) Click(toggleButton);
+                window.UpdateLayout();
+                Verify(strips.All(strip => strip.Children.Count == 2), "collapse partially open rows");
+                Click(toggleButton);
+                window.UpdateLayout();
+                var eligible = strips.Where(strip => strip.Children[1].IsVisible).ToArray();
+                Verify(eligible.All(strip => strip.Children.Count == 3), "expand all available rows");
+                if (eligible.Length > 1)
+                {
+                    Click((Button)eligible[0].Children[1]);
+                    window.UpdateLayout();
+                    Verify(view.ToggleAllLabel.Text == "Collapse All", "other rows remain open");
+                }
+                var timeout = new FlyoutWindow.ChannelCollapseTimer(view, TimeSpan.FromMilliseconds(30));
+                timeout.PanelHidden();
+                System.Threading.Thread.Sleep(50);
+                Dispatcher.Invoke(new Action(()=>{}),System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Verify(view.ToggleAllLabel.Text == "Expand All" && ChannelStrip.GetExpandedCount(window) == 0, "timeout restores expand action");
+                Click(toggleButton);
+                Click(toggleButton);
+                window.UpdateLayout();
+                Verify(strips.All(strip => strip.Children.Count == 2), "collapse all app and device rows");
                 File.AppendAllText(log,dev.DisplayName+" channels="+count+" strips="+strips.Length+" app expanded="+(appStrip!=null)+"\n");
             }
             Shutdown();

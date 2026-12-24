@@ -1,3 +1,4 @@
+using EarTrumpet.UI.Controls;
 using EarTrumpet.UI.Helpers;
 using EarTrumpet.UI.ViewModels;
 using System.Windows;
@@ -29,6 +30,21 @@ namespace EarTrumpet.UI.Views
 
             DeviceListItem.PreviewKeyDown += OnPreviewKeyDown;
             DeviceListItem.PreviewMouseRightButtonUp += (_, __) => OpenPopup();
+        }
+
+        private void ToggleAll_Click(object sender, RoutedEventArgs e)
+        {
+            var window = Window.GetWindow(this);
+            if (window == null) return;
+            ChannelStrip.SetAllExpanded(window, ChannelStrip.GetExpandedCount(window) == 0);
+            (window as FlyoutWindow)?.UpdateChannelLayout();
+            e.Handled = true;
+        }
+
+        private void ResetChannels_Click(object sender, RoutedEventArgs e)
+        {
+            Device?.ResetAppChannels();
+            e.Handled = true;
         }
 
         public void FocusAndRemoveFocusVisual()

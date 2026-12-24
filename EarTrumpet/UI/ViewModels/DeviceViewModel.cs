@@ -39,6 +39,31 @@ namespace EarTrumpet.UI.ViewModels
         public string InterfaceName => ((IAudioDeviceWindowsAudio)_device).InterfaceName;
         public ObservableCollection<IAppItemViewModel> Apps { get; }
 
+        internal void ResetAppChannels() => ResetAppChannels(_device.Groups);
+
+        internal static void ResetAppChannels(IEnumerable<IAudioDeviceSession> sessions)
+        {
+            foreach (var session in sessions.ToArray())
+            {
+                if (session.Children != null)
+                {
+                    ResetAppChannels(session.Children);
+                    continue;
+                }
+
+                try
+                {
+                    foreach (var channel in session.Channels)
+                        if (channel.Level != 1f) channel.Level = 1f;
+                }
+                catch (System.Runtime.InteropServices.COMException ex)
+                {
+                    // A session can disappear while the other apps are being reset.
+                    Trace.WriteLine(ex);
+                }
+            }
+        }
+
         public bool IsDisplayNameVisible
         {
             get => _isDisplayNameVisible;

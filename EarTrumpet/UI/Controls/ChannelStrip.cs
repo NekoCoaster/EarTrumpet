@@ -44,7 +44,11 @@ namespace EarTrumpet.UI.Controls
                 if (!ready) Setup();
                 BindChannels(false);
             };
-            Unloaded += (s, e) => Disconnect();
+            Unloaded += (s, e) =>
+            {
+                if (Expanded) CloseRows();
+                Disconnect();
+            };
         }
 
         private TextBlock Label(string text)
@@ -89,9 +93,14 @@ namespace EarTrumpet.UI.Controls
             Children.Add(arrow);
         }
 
+        private AudioDevice endpoint;
+        private string[] channelNames = Array.Empty<string>();
+
         private void Disconnect()
         {
             StopMetering();
+            if (endpoint != null) endpoint.PropertyChanged -= LayoutChanged;
+            endpoint = null;
             foreach (var collection in collections) collection.CollectionChanged -= SessionsChanged;
             collections.Clear();
             foreach (var group in groups)
@@ -118,6 +127,11 @@ namespace EarTrumpet.UI.Controls
             Dispatcher.BeginInvoke(new Action(() => BindChannels(false)));
         }
 
+        private void LayoutChanged(object sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(AudioDevice.SpeakerMask)) BindChannels(false);
+        }
+
         private void BindChannels(bool changed)
         {
             if (!ready || !IsLoaded) return;
@@ -127,12 +141,14 @@ namespace EarTrumpet.UI.Controls
             if (changed) linked = false;
             if (Source is DeviceViewModel device && device.ChannelDevice != null)
             {
+                endpoint = device.ChannelDevice as AudioDevice;
                 foreach (var ch in device.ChannelDevice.Channels)
                     groups.Add(new INotifyPropertyChanged[] { ch });
             }
             else if (Source is AppItemViewModel app)
             {
                 var session = app.ChannelSession;
+                endpoint = session.Parent as AudioDevice;
                 var streams = Streams(session);
                 groups.AddRange(streams.SelectMany(x => x.Channels.Select((ch,i) => new { ch,i }))
                     .GroupBy(x => x.i).OrderBy(g => g.Key)
@@ -140,6 +156,8 @@ namespace EarTrumpet.UI.Controls
             }
             foreach (var group in groups)
                 foreach (var channel in group) channel.PropertyChanged += LevelChanged;
+            if (endpoint != null) endpoint.PropertyChanged += LayoutChanged;
+            channelNames = ChannelNames(groups.Count, endpoint?.SpeakerMask ?? 0);
             arrow.Visibility = groups.Count > 1 ? Visibility.Visible : Visibility.Hidden;
             if (reopen && groups.Count > 1) Toggle();
             Refresh();
@@ -161,15 +179,24 @@ namespace EarTrumpet.UI.Controls
         private static float Read(INotifyPropertyChanged ch) =>
             ch is IAudioDeviceChannel d ? d.Level : ((IAudioDeviceSessionChannel)ch).Level;
 
-        private string NameAt(int i)
+        private static readonly string[] SpeakerNames =
         {
-            if (groups.Count == 2) return i == 0 ? "← L" : "R →";
-            // Standard Windows surround order. Avoid guessing side vs rear positions.
-            if (groups.Count == 6) return new[] { "FL", "FR", "C", "LFE", "Sur L", "Sur R" }[i];
-            if (groups.Count == 8)
-                return new[] { "FL", "FR", "C", "LFE", "Back L", "Back R", "Side L", "Side R" }[i];
-            return "Ch " + (i + 1);
+            "FL", "FR", "C", "LFE", "Back L", "Back R", "FLC", "FRC", "Back C",
+            "Side L", "Side R", "Top C", "Top FL", "Top FC", "Top FR", "Top BL", "Top BC", "Top BR"
+        };
+
+        internal static string[] ChannelNames(int count, uint mask)
+        {
+            if (count == 2 && (mask == 3 || !AudioDevice.MatchesLayout(mask, count)))
+                return new[] { "← L", "R →" };
+            if (AudioDevice.MatchesLayout(mask, count))
+                return SpeakerNames.Where((name, bit) => (mask & (1u << bit)) != 0).ToArray();
+            if (count == 6) return new[] { "FL", "FR", "C", "LFE", "Sur L", "Sur R" };
+            if (count == 8) return new[] { "FL", "FR", "C", "LFE", "Back L", "Back R", "Side L", "Side R" };
+            return Enumerable.Range(1, count).Select(i => "Ch " + i).ToArray();
         }
+
+        private string NameAt(int i) => channelNames[i];
 
         private void Refresh()
         {
@@ -244,9 +271,34 @@ namespace EarTrumpet.UI.Controls
             }
         }
 
+        // Share the action state across device headers in the same window.
+        public static readonly DependencyProperty ExpandedCountProperty = DependencyProperty.RegisterAttached(
+            "ExpandedCount", typeof(int), typeof(ChannelStrip), new PropertyMetadata(0));
+
+        public static int GetExpandedCount(DependencyObject root) => (int)root.GetValue(ExpandedCountProperty);
+
+        private Window expandedWindow;
+
+        internal static void SetAllExpanded(DependencyObject node, bool expand)
+        {
+            if (node is ChannelStrip strip)
+            {
+                if (strip.Expanded != expand && strip.groups.Count > 1)
+                    strip.Toggle(false);
+                return;
+            }
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                SetAllExpanded(VisualTreeHelper.GetChild(node, i), expand);
+        }
+
         private void CloseRows()
         {
             StopMetering();
+            if (expandedWindow != null)
+            {
+                expandedWindow.SetValue(ExpandedCountProperty, GetExpandedCount(expandedWindow) - 1);
+                expandedWindow = null;
+            }
             Children.Remove(details);
             details = null;
             sliders.Clear();
@@ -254,7 +306,7 @@ namespace EarTrumpet.UI.Controls
             glyph.RenderTransform = Transform.Identity;
         }
 
-        private void Toggle()
+        private void Toggle(bool updateLayout = true)
         {
             if (Expanded) CloseRows();
             else
@@ -264,6 +316,9 @@ namespace EarTrumpet.UI.Controls
                 SetRow(details, 1);
                 SetColumnSpan(details, 2);
                 Children.Add(details);
+                expandedWindow = Window.GetWindow(this);
+                if (expandedWindow != null)
+                    expandedWindow.SetValue(ExpandedCountProperty, GetExpandedCount(expandedWindow) + 1);
                 var rows = new StackPanel();
                 details.Children.Add(new ScrollViewer { Content = rows, MaxHeight = 222,
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
@@ -316,7 +371,7 @@ namespace EarTrumpet.UI.Controls
                 if (meterSource != null) meterSource.PropertyChanged += MeterTick;
                 Refresh();
             }
-            if (Window.GetWindow(this) is FlyoutWindow window) window.UpdateChannelLayout();
+            if (updateLayout && Window.GetWindow(this) is FlyoutWindow window) window.UpdateChannelLayout();
         }
     }
 }

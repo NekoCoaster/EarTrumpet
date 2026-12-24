@@ -1,16 +1,53 @@
 using EarTrumpet.Extensions;
 using EarTrumpet.Interop;
 using EarTrumpet.Interop.Helpers;
+using EarTrumpet.UI.Controls;
 using EarTrumpet.UI.Helpers;
 using EarTrumpet.UI.ViewModels;
 using System;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace EarTrumpet.UI.Views
 {
     public partial class FlyoutWindow
     {
         private readonly IFlyoutViewModel _viewModel;
+        private readonly ChannelCollapseTimer channelTimer;
+
+        internal sealed class ChannelCollapseTimer
+        {
+            private readonly DispatcherTimer timer = new DispatcherTimer();
+            private readonly DependencyObject root;
+            private long deadline;
+
+            internal ChannelCollapseTimer(DependencyObject root, TimeSpan? delay = null)
+            {
+                this.root = root;
+                timer.Interval = delay ?? TimeSpan.FromMinutes(1);
+                timer.Tick += (s, e) => Expire();
+            }
+
+            internal void PanelHidden()
+            {
+                timer.Stop();
+                deadline = DateTime.UtcNow.Add(timer.Interval).Ticks;
+                timer.Start();
+            }
+
+            internal void PanelOpening()
+            {
+                // A suspended dispatcher may not have processed the tick yet.
+                if (timer.IsEnabled && DateTime.UtcNow.Ticks >= deadline) Expire();
+                timer.Stop();
+            }
+
+            private void Expire()
+            {
+                timer.Stop();
+                ChannelStrip.SetAllExpanded(root, false);
+            }
+        }
 
         public FlyoutWindow(IFlyoutViewModel viewModel)
         {
@@ -18,6 +55,7 @@ namespace EarTrumpet.UI.Views
             DataContext = _viewModel;
 
             InitializeComponent();
+            channelTimer = new ChannelCollapseTimer(DevicesList);
 
             _viewModel.StateChanged += OnStateChanged;
             _viewModel.WindowSizeInvalidated += OnWindowsSizeInvalidated;
@@ -43,7 +81,12 @@ namespace EarTrumpet.UI.Views
         {
             switch (_viewModel.State)
             {
+                case FlyoutViewState.Closing_Stage2:
+                    channelTimer.PanelHidden();
+                    break;
+
                 case FlyoutViewState.Opening:
+                    channelTimer.PanelOpening();
                     var taskbar = WindowsTaskbar.Current;
 
                     Show();

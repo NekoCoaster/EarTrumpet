@@ -17,9 +17,9 @@ namespace EarTrumpet.DataModel.WindowsAudio.Internal
             {
                 if (_level != value)
                 {
-                    _level = value;
                     Guid dummy = Guid.Empty;
-                    _session.SetChannelVolume(_index, value, ref dummy);
+                    if ((int)_session.SetChannelVolume(_index, value, ref dummy) < 0) return;
+                    _level = value;
 
                     RaisePropertyChanged(nameof(Level));
                 }

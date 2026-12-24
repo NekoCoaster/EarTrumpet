@@ -7,6 +7,9 @@ namespace EarTrumpet.Interop
 {
     class Kernel32
     {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        internal static extern uint QueryDosDevice(string deviceName, StringBuilder target, int capacity);
+
         internal const int SIZEOF_WCHAR = 2;
         internal const int PACKAGE_INFORMATION_BASIC = 0x00000000;
         internal const int PACKAGE_FILTER_HEAD = 0x00000010;

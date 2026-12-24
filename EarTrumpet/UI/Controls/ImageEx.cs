@@ -1,9 +1,9 @@
 ﻿using EarTrumpet.Interop;
 using EarTrumpet.Interop.Helpers;
 using EarTrumpet.UI.Helpers;
+using EarTrumpet.UI.ViewModels;
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,8 +20,6 @@ namespace EarTrumpet.UI.Controls
           "SourceEx", typeof(IAppIconSource), typeof(ImageEx), new PropertyMetadata(null, new PropertyChangedCallback(OnSourceExChanged)));
 
         private uint _dpi;
-        private static readonly string _windowsPath = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        private static readonly string _systemPath = Environment.GetFolderPath(Environment.SpecialFolder.System);
 
         public ImageEx()
         {
@@ -46,20 +44,27 @@ namespace EarTrumpet.UI.Controls
         {
             if (SourceEx != null && IsLoaded)
             {
-                Source = LoadImage(SourceEx.IconPath, SourceEx.IsDesktopApp);
+                var image = LoadImage(SourceEx.IconPath, SourceEx.IsDesktopApp);
+                if (image == null && SourceEx is AppItemViewModel app && app.IsDesktopApp)
+                {
+                    var path = SessionIconPath.Find(app.ChannelSession, app.ExeName);
+                    if (path != null && !string.Equals(path, app.IconPath, StringComparison.OrdinalIgnoreCase))
+                        image = LoadImage(path, true, literalPath: true);
+                }
+                Source = image;
             }
         }
 
-        private ImageSource LoadImage(string path, bool isDesktopApp)
+        private ImageSource LoadImage(string path, bool isDesktopApp, bool literalPath = false)
         {
             if (!string.IsNullOrWhiteSpace(path))
             {
                 try
                 {
-                    path = Environment.ExpandEnvironmentVariables(path.TrimStart('@'));
+                    if (!literalPath) path = Environment.ExpandEnvironmentVariables(path.TrimStart('@'));
 
                     var scale = GetWindowDpi() / (double)96;
-                    if (!isDesktopApp)
+                    if (!isDesktopApp || literalPath)
                     {
                         return LoadShellIcon(path, isDesktopApp, (int)(Width * scale), (int)(Height * scale));
                     }
@@ -136,10 +141,7 @@ namespace EarTrumpet.UI.Controls
 
         private static string CanonicalizePath(string path)
         {
-            if (Path.GetDirectoryName(path).StartsWith(_systemPath, StringComparison.InvariantCultureIgnoreCase))
-            {
-                path = Path.Combine(_windowsPath, "sysnative", path.Substring(_systemPath.Length + 1));
-            }
+            path = SessionIconPath.NativePath(path);
 
             //
             // Microsoft includes garbage CortanaUI app assets (\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\Cortana.UI\Assets\App)

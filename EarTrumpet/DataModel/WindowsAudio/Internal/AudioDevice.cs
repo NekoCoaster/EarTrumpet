@@ -31,7 +31,7 @@ namespace EarTrumpet.DataModel.WindowsAudio.Internal
         private float _volume;
         private bool _isMuted;
         private bool _isRegistered;
-        private uint _speakerConfig;
+        internal uint SpeakerMask { get; private set; }
 
         public AudioDevice(IAudioDeviceManager deviceManager, IMMDevice device, Dispatcher foregroundDispatcher)
         {
@@ -209,6 +209,7 @@ namespace EarTrumpet.DataModel.WindowsAudio.Internal
                 _enumeratorName = propStore.GetValue<string>(PropertyKeys.DEVPKEY_Device_EnumeratorName);
                 _interfaceName = propStore.GetValue<string>(PropertyKeys.DEVPKEY_DeviceInterface_FriendlyName);
                 _deviceDescription = propStore.GetValue<string>(PropertyKeys.DEVPKEY_Device_DeviceDesc);
+                SpeakerMask = ReadSpeakerConfiguration(propStore);
             }
             catch (Exception ex) when (ex.Is(HRESULT.AUDCLNT_E_DEVICE_INVALIDATED))
             {
@@ -220,31 +221,62 @@ namespace EarTrumpet.DataModel.WindowsAudio.Internal
             }
         }
 
-        private void ReadSpeakerConfiguration()
+        private static uint ReadSpeakerConfiguration(IPropertyStore store)
         {
             try
             {
-                var propStore = _device.OpenPropertyStore(STGM.STGM_READ);
-                var pv = propStore.GetValue(ref PropertyKeys.PKEY_AudioEndpoint_PhysicalSpeakers);
-                _speakerConfig = pv.uintVal;
-                Ole32.PropVariantClear(ref pv);
+                var format = store.GetValue(ref PropertyKeys.PKEY_AudioEngine_DeviceFormat);
+                try
+                {
+                    if (format.varType == VarEnum.VT_BLOB)
+                    {
+                        uint mask = ReadFormatMask(format.ca.pElems, format.ca.cElems);
+                        if (mask != 0) return mask;
+                    }
+                }
+                finally { Ole32.PropVariantClear(ref format); }
             }
-            catch (Exception ex) when (ex.Is(HRESULT.AUDCLNT_E_DEVICE_INVALIDATED))
+            catch (COMException) { /* Some drivers only expose physical speakers. */ }
+
+            try
             {
-                // Expected in some cases.
+                var speakers = store.GetValue(ref PropertyKeys.PKEY_AudioEndpoint_PhysicalSpeakers);
+                try { return speakers.varType == VarEnum.VT_UI4 ? speakers.uintVal : 0; }
+                finally { Ole32.PropVariantClear(ref speakers); }
             }
+            catch (COMException) { return 0; }
+        }
+
+        internal static uint ReadFormatMask(IntPtr data, uint size)
+        {
+            // WAVEFORMATEXTENSIBLE adds valid bits and a speaker mask after WAVEFORMATEX.
+            if (data == IntPtr.Zero || size < 40 || Marshal.ReadInt16(data) != -2) return 0;
+            int extra = (ushort)Marshal.ReadInt16(data, 16);
+            if (extra < 22 || extra + 18 > size) return 0;
+            uint mask = unchecked((uint)Marshal.ReadInt32(data, 20));
+            return MatchesLayout(mask, Marshal.ReadInt16(data, 2)) ? mask : 0;
+        }
+
+        internal static bool MatchesLayout(uint mask, int count)
+        {
+            if (mask == 0 || mask > 0x3ffff) return false;
+            for (; mask != 0; mask &= mask - 1) count--;
+            return count == 0;
         }
 
         public void DevicePropertiesChanged(IMMDevice dev)
         {
             Trace.WriteLine($"AudioDevice DevicePropertiesChanged {_id}");
 
+            uint oldMask = SpeakerMask;
+            SpeakerMask = 0;
             _device = dev;
             ReadProperties();
 
             _dispatcher.Invoke((Action)(() =>
             {
                 RaisePropertyChanged(nameof(DisplayName));
+                if (oldMask != SpeakerMask) RaisePropertyChanged(nameof(SpeakerMask));
             }));
         }
 

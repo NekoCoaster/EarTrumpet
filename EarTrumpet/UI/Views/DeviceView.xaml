@@ -30,6 +30,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <Border Height="{DynamicResource Mutable_DeviceTitleCellHeight}" Margin="{StaticResource WindowMargin}">
@@ -128,6 +129,41 @@
                                        Text="{Binding Device.Volume, Mode=OneWay}" />
                         </Grid>
                     </ctl:ChannelStrip>
+
+                    <UniformGrid Grid.Row="2" Rows="1" Columns="2" Margin="8,0,8,9">
+                        <UniformGrid.Resources>
+                            <Style TargetType="Button">
+                                <Setter Property="Template" Value="{StaticResource ChannelButtonTemplate}" />
+                                <Setter Property="Margin" Value="4,0" />
+                                <Setter Property="Height" Value="34" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderBrush" Value="#668E9CAA" />
+                                <Setter Property="BorderThickness" Value="1" />
+                            </Style>
+                        </UniformGrid.Resources>
+                        <Button x:Name="ToggleAllButton" Click="ToggleAll_Click"
+                                AutomationProperties.Name="{Binding Text, ElementName=ToggleAllLabel}"
+                                ToolTip="{Binding Text, ElementName=ToggleAllLabel, StringFormat={}{0} app and speaker channels}">
+                            <TextBlock x:Name="ToggleAllLabel" FontSize="12" Margin="0" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource AppVolumeTextStyle}">
+                                        <Setter Property="Text" Value="Collapse All" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Path=(ctl:ChannelStrip.ExpandedCount), RelativeSource={RelativeSource AncestorType=Window}}" Value="0">
+                                                <Setter Property="Text" Value="Expand All" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Button>
+                        <Button x:Name="ResetChannelsButton" Click="ResetChannels_Click"
+                                AutomationProperties.Name="Reset App Channels"
+                                ToolTip="Restore all app channels on this device to 100%. Playback may get louder. Speaker balance stays unchanged.">
+                            <TextBlock Style="{StaticResource AppVolumeTextStyle}" FontSize="12"
+                                       Margin="0" VerticalAlignment="Center" Text="Reset App Channels" />
+                        </Button>
+                    </UniformGrid>
 
                 </Grid>
             </Border>
