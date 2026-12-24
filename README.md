@@ -1,33 +1,50 @@
 # EarTrumpet Channels
 
-An app can sound quiet even when its volume slider reads 100%. Windows also stores a separate gain for each audio channel. This fork of [EarTrumpet](https://github.com/File-New-Project/EarTrumpet) puts those controls and live peak meters in the tray flyout.
+An app can sound quiet at 100% because Windows stores a separate gain for each audio channel. This fork of [EarTrumpet](https://github.com/File-New-Project/EarTrumpet) adds channel sliders and live peak meters to the tray flyout. You can adjust one app, restore every app on an output device, or balance the speakers themselves.
 
-[Download the Windows release candidate](https://github.com/NekoCoaster/EarTrumpet/releases/tag/v2.3.0-channels.1) · [Build and test](CHANNELS.md)
+[Download RC 2 for Windows](https://github.com/NekoCoaster/EarTrumpet/releases/tag/v2.3.0-channels.2) · [Changelog](CHANGELOG.md) · [Build and test](CHANNELS.md)
 
-| Stereo | 5.1 surround |
-| --- | --- |
-| ![VRChat at 100% with both channels at 12.6%](Graphics/channels-stereo.png) | ![Six independent channel levels with separate peak meters and Sync all turned off](Graphics/channels-51.png) |
+## Find a quiet app
 
-The screenshots use the WPF controls with sample levels. In the stereo example, both channels are at 12.6% even though the app slider is at 100%.
+In this example, VRChat is at 100% and the headphones are at 72%. The blue dot beside VRChat tells you that at least one channel is below 100%. Open the arrow to see both channels at 12.6%.
 
-## Getting started
+| Find the blue dot | Check the channel gains | After reset |
+| --- | --- | --- |
+| ![Collapsed mixer with a blue dot beside VRChat and Expand All available](Graphics/channels-collapsed.png) | ![VRChat expanded with left and right at 12.6% and short white peak meters](Graphics/channels-stereo.png) | ![Both VRChat channels restored to 100% with higher peaks, no dot and unchanged main sliders](Graphics/channels-reset.png) |
 
-Exit any running copy of EarTrumpet, extract the entire ZIP and run `EarTrumpet.exe`. This unsigned build requires .NET Framework 4.8. It does not receive Microsoft Store updates.
+These screenshots show the Windows controls with simulated audio levels. The white bars show signal peaks. The percentages show channel gain.
 
-Open EarTrumpet from the system tray and click the arrow beside an app or output device. The arrow appears when Windows exposes more than one adjustable channel.
+**Lower your listening volume before resetting channels or equalizing speakers.** Playback can get much louder.
 
-- **Blue dot** means at least one app channel is below 100%, or the device channels have different levels.
-- **Sync L/R** or **Sync all** links subsequent slider changes. Turning it on leaves the current levels intact.
-- **Reset to 100%** restores all app channels without moving the main app slider.
-- **Equalize** raises quieter device channels to match the loudest one. Windows may link device channels to the master volume.
+- **Reset to 100%** restores the channels for one app.
+- **Reset App Channels** restores every app on the selected output device, including collapsed rows. App volume sliders, mute settings and speaker balance stay unchanged.
+- **Sync L/R** or **Sync all** links future slider changes. Enabling it leaves the current values in place.
 
-**Turn down your headphones before using Reset or Equalize.** Either action can make playback much louder.
+An asterisk beside a percentage means the app has multiple audio sessions with different gains for that channel. The slider shows the lowest gain. Moving it changes that channel in every matching session.
 
-If an app has multiple audio sessions, an asterisk marks channels whose levels differ across sessions. The slider shows the lowest gain and applies edits to all matching sessions.
+## Navigate the mixer
 
-## Surround sound
+**Expand All** opens every available channel section in the window. As soon as one section opens, the button changes to **Collapse All**. Closing the flyout for one minute collapses all sections. Reopen it sooner to keep your place.
 
-Six and eight channels use common 5.1 and 7.1 speaker layouts. Labels follow channel count, so check the mapping if your driver uses a different speaker order. Other layouts above stereo use numbered channels. The surround controls have been tested with simulated sessions. Physical surround mapping remains unverified.
+Arrows appear when Windows exposes more than one adjustable channel. An app may have multiple channels even if the device offers only one volume control.
+
+## Balance speakers
+
+On a device row, a blue dot means the speakers have unequal levels. In this 5.1 example, the front pair is at 72% and the subwoofer is at 48%. **Sync all** is off so you can adjust the subwoofer independently. **Equalize** raises each quieter speaker to match the loudest one. Windows may link the device volume to individual speaker levels.
+
+<img src="Graphics/channels-51.png" width="360" alt="Six independent speaker sliders with Sync all off, Equalize available and a blue dot on the device row">
+
+EarTrumpet reads the Windows speaker mask to label front, side, rear and height channels. It checks the physical speaker configuration if the output format lacks a usable mask. Apps with the same channel count inherit the device labels, though an app can use a different channel order.
+
+Without a matching mask, two, six and eight channels use conventional stereo, 5.1 and 7.1 labels. Other layouts use numbered channels. Physical surround mapping still needs verification.
+
+## Install or update
+
+1. Download the Windows ZIP from the [RC 2 release](https://github.com/NekoCoaster/EarTrumpet/releases/tag/v2.3.0-channels.2).
+2. Exit any running copy of EarTrumpet, including the Microsoft Store version.
+3. Extract the entire ZIP into a new folder and run `EarTrumpet.exe`.
+
+This unsigned x86 build requires .NET Framework 4.8. Updates are manual. To roll back, exit the tray app and start your previous copy.
 
 ## Credits
 

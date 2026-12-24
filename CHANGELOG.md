@@ -1,5 +1,19 @@
 # Changelog
 
+## EarTrumpet Channels 2.3.0 RC 2
+
+- Added **Expand All** and **Collapse All** to the device header. Sections collapse automatically when the flyout stays closed for one minute.
+- Added **Reset App Channels** to restore all app gains on one output device while preserving speaker balance, app volumes and mute settings.
+- Added speaker labels from Windows channel masks, including side, rear and height positions.
+- Fixed missing desktop app icons when Windows supplies only an executable name and the audio session contains a matching local path. This includes native Windows processes such as `audiodg.exe`.
+
+## EarTrumpet Channels 2.3.0 RC 1
+
+- Added per-channel sliders, peak meters, linked adjustments and reset controls for apps and playback devices.
+- Added blue dots to flag reduced app gains and unequal speaker levels.
+
+---
+
 ## 2.3.0.0
 - Added setting to turn on/off ability to change volume with the scroll wheel anywhere (thanks @Tester798!)
 - Added setting to turn on/off ability to change volume with the scroll wheel when hovering over the EarTrumpet icon (thanks @Tester798!)

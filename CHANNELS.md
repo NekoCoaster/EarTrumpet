@@ -25,4 +25,6 @@ try {
 }
 ```
 
-The tests exercise mono, stereo, 6, 8 and 16 channels. They use simulated sessions for slider changes, grouped sessions, peak meters, sync and reset. The device checks enumerate live playback devices and expand available controls without changing their levels. The log contains local device names.
+The tests exercise mono, stereo, 6, 8, 12 and 16 channels. Simulated sessions cover grouped apps, peak meters, linked sliders and device-wide app reset. Speaker mask checks include side and rear 5.1, 5.1.2 and 7.1.4 layouts. Icon checks cover grouped sessions, native Windows paths and invalid paths.
+
+The device checks enumerate live playback devices and exercise Expand All, Collapse All and the timeout with a shortened delay. They leave live audio levels unchanged. The log contains local device names.
