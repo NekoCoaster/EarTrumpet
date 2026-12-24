@@ -2,7 +2,7 @@
 
 An app can sound quiet at 100% because Windows stores a separate gain for each audio channel. This fork of [EarTrumpet](https://github.com/File-New-Project/EarTrumpet) adds channel sliders and live peak meters to the tray flyout. You can adjust one app, restore every app on an output device, or balance the speakers themselves.
 
-[Download RC 2 for Windows](https://github.com/NekoCoaster/EarTrumpet/releases/tag/v2.3.0-channels.2) · [Changelog](CHANGELOG.md) · [Build and test](CHANNELS.md)
+[Download EarTrumpet Channels 2.3.0 for Windows](https://github.com/NekoCoaster/EarTrumpet/releases/download/v2.3.0/EarTrumpet-Channels-2.3.0-win-x86.zip) · [Changelog](CHANGELOG.md) · [Build and test](CHANNELS.md)
 
 ## Find a quiet app
 
@@ -40,7 +40,7 @@ Without a matching mask, two, six and eight channels use conventional stereo, 5.
 
 ## Install or update
 
-1. Download the Windows ZIP from the [RC 2 release](https://github.com/NekoCoaster/EarTrumpet/releases/tag/v2.3.0-channels.2).
+1. Download the Windows ZIP from the [latest stable release](https://github.com/NekoCoaster/EarTrumpet/releases/latest).
 2. Exit any running copy of EarTrumpet, including the Microsoft Store version.
 3. Extract the entire ZIP into a new folder and run `EarTrumpet.exe`.
 

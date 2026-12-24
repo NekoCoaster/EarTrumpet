@@ -1,5 +1,9 @@
 # Changelog
 
+## EarTrumpet Channels 2.3.0
+
+First stable release. Channel controls, speaker labels and icon recovery are unchanged from RC 2.
+
 ## EarTrumpet Channels 2.3.0 RC 2
 
 - Added **Expand All** and **Collapse All** to the device header. Sections collapse automatically when the flyout stays closed for one minute.

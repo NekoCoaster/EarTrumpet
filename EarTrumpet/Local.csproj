@@ -6,7 +6,7 @@
     <AssemblyName>EarTrumpet</AssemblyName>
     <RootNamespace>EarTrumpet</RootNamespace>
     <PlatformTarget>x86</PlatformTarget>
-    <Version>2.3.0-channels.2</Version>
+    <Version>2.3.0</Version>
     <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
     <GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
     <GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
