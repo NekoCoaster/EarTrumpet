@@ -6,7 +6,7 @@
     <AssemblyName>EarTrumpet</AssemblyName>
     <RootNamespace>EarTrumpet</RootNamespace>
     <PlatformTarget>x86</PlatformTarget>
-    <Version>2.3.0</Version>
+    <Version>2.3.1</Version>
     <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
     <GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
     <GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Page Remove="UI\Controls\SearchBox.xaml" />
+    <Reference Include="Microsoft.CSharp" />
     <Resource Include="Assets\*.ico;Assets\*.png;Assets\*.gif" />
     <Reference Include="System.ComponentModel.Composition;System.Configuration;System.Drawing;System.Management;System.Net.Http;System.Runtime.Serialization;System.Windows.Forms;System.Xaml" />
     <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.1" />

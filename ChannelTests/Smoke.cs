@@ -120,12 +120,58 @@ partial class App {
         Verify(nested.Volume == .45f && nested.IsMuted && otherDevice.Channels.First().Level == .12f, "reset scope");
     }
 
+    static void CheckStartup(Window window)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "startup-" + Guid.NewGuid()));
+        var link = Path.Combine(folder.FullName, "EarTrumpet Channels.lnk");
+        try
+        {
+            var startup = new UI.Helpers.StartupShortcut(folder.FullName, typeof(App).Assembly.Location);
+            var page = new StartupSettingsPageViewModel(() => startup);
+            var settings = new SettingsWindow {
+                DataContext = new SettingsViewModel("Settings", Array.Empty<SettingsCategoryViewModel>())
+            };
+            var template = (DataTemplate)settings.Resources[new DataTemplateKey(typeof(StartupSettingsPageViewModel))];
+            var content = (FrameworkElement)template.LoadContent();
+            content.DataContext = page;
+            UI.Themes.Options.SetSource(content, UI.Themes.Options.SourceKind.App);
+            content.VerticalAlignment = VerticalAlignment.Top;
+            window.Content = content;
+            window.UpdateLayout();
+            var box = Descend(content).OfType<CheckBox>().Single();
+            Verify(box.IsChecked == false && !File.Exists(link), "portable startup defaults off");
+            box.SetCurrentValue(CheckBox.IsCheckedProperty, true);
+            Verify(page.Error == null && startup.Enabled && File.Exists(link), "enable sign-in");
+            window.UpdateLayout();
+            window.Dispatcher.Invoke(new Action(()=>{}), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Verify(box.ActualWidth > 0 && box.ActualHeight > 0, "startup control layout");
+            var moved = new UI.Helpers.StartupShortcut(folder.FullName, Path.Combine(folder.FullName, "EarTrumpet.exe"));
+            moved.RepairMovedShortcut();
+            Verify(startup.Enabled, "keep an existing target");
+            moved.SetEnabled(true);
+            startup.RepairMovedShortcut();
+            Verify(startup.Enabled, "repair moved shortcut");
+            box.SetCurrentValue(CheckBox.IsCheckedProperty, false);
+            Verify(!startup.Enabled && !File.Exists(link), "disable sign-in");
+            startup.RepairMovedShortcut();
+            Verify(!File.Exists(link), "keep startup disabled");
+            window.Content = null;
+        }
+        finally
+        {
+            File.Delete(link);
+            folder.Delete();
+        }
+    }
+
     void CheckChannels(){
         string log=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"checks.txt");
         try{
             ((UI.Themes.Manager)Resources["ThemeManager"]).Load();
             var window=new Window {Width=360,Height=500,WindowStyle=WindowStyle.None,ShowInTaskbar=false,ShowActivated=false,Opacity=0,Background=Brushes.Black};
             window.Show();
+            CheckStartup(window);
+            File.AppendAllText(log, "Startup controls passed\n");
             CheckSessionIcons(window);
             File.AppendAllText(log, "Session icon fallback passed\n");
             CheckSpeakerLayouts();

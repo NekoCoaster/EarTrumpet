@@ -206,6 +206,8 @@
     <Compile Include="UI\Controls\AppPopup.cs" />
     <Compile Include="UI\Controls\ImageEx.cs" />
     <Compile Include="UI\Helpers\SessionIconPath.cs" />
+    <Compile Include="UI\Helpers\StartupShortcut.cs" />
+    <Compile Include="UI\ViewModels\StartupSettingsPageViewModel.cs" />
     <Compile Include="UI\Helpers\IShellNotifyIconSource.cs" />
     <Compile Include="UI\Helpers\ShellNotifyIcon.cs" />
     <Compile Include="Interop\Helpers\Kernel32Helper.cs" />

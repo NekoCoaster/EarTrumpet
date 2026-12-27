@@ -2,7 +2,7 @@
 
 An app can sound quiet at 100% because Windows stores a separate gain for each audio channel. This fork of [EarTrumpet](https://github.com/File-New-Project/EarTrumpet) adds channel sliders and live peak meters to the tray flyout. You can adjust one app, restore every app on an output device, or balance the speakers themselves.
 
-[Download EarTrumpet Channels 2.3.0 for Windows](https://github.com/NekoCoaster/EarTrumpet/releases/download/v2.3.0/EarTrumpet-Channels-2.3.0-win-x86.zip) · [Changelog](CHANGELOG.md) · [Build and test](CHANNELS.md)
+[Windows installer](https://github.com/NekoCoaster/EarTrumpet/releases/download/v2.3.1/EarTrumpet-Channels-2.3.1-Setup.exe) · [Portable ZIP](https://github.com/NekoCoaster/EarTrumpet/releases/download/v2.3.1/EarTrumpet-Channels-2.3.1-win-x86.zip) · [Changelog](CHANGELOG.md) · [Build and test](CHANNELS.md)
 
 ## Find a quiet app
 
@@ -40,11 +40,14 @@ Without a matching mask, two, six and eight channels use conventional stereo, 5.
 
 ## Install or update
 
-1. Download the Windows ZIP from the [latest stable release](https://github.com/NekoCoaster/EarTrumpet/releases/latest).
-2. Exit any running copy of EarTrumpet, including the Microsoft Store version.
-3. Extract the entire ZIP into a new folder and run `EarTrumpet.exe`.
+Exit any running copy of EarTrumpet, including the Microsoft Store version. Both downloads contain the same unsigned x86 app and require .NET Framework 4.8.
 
-This unsigned x86 build requires .NET Framework 4.8. Updates are manual. To roll back, exit the tray app and start your previous copy.
+- **Windows installer** installs for your Windows account, adds a Start menu shortcut and enables startup at sign-in by default. Clear **Start with Windows** during setup to opt out. Run the next installer to update, or remove the app from Windows Settings under **Apps**.
+- **Portable ZIP** starts with automatic startup off. Extract the entire ZIP to a folder you want to keep and run `EarTrumpet.exe`. To update, exit the app and extract the new ZIP into the same folder.
+
+To change startup later, right-click the tray icon and open **Settings → General → Startup → Start with Windows**. This controls a shortcut in your Windows Startup folder. If you move the portable folder, run the app once from its new location to repair the shortcut. Before deleting a portable copy, clear the checkbox.
+
+If you created a separate startup shortcut for an earlier version, remove that shortcut to avoid launching two copies.
 
 ## Credits
 

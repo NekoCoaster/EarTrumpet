@@ -80,6 +80,7 @@ namespace EarTrumpet
 
         private void ContinueStartup()
         {
+            if (!HasIdentity) StartupShortcut.RepairOnLaunch();
             ((UI.Themes.Manager)Resources["ThemeManager"]).Load();
 
             var deviceManager = WindowsAudioFactory.Create(AudioDeviceKind.Playback);
@@ -252,6 +253,9 @@ namespace EarTrumpet
                         new EarTrumpetLegacySettingsPageViewModel(Settings),
                         new EarTrumpetAboutPageViewModel(() => _errorReporter.DisplayDiagnosticData(), Settings)
                     });
+
+            if (!HasIdentity)
+                defaultCategory.Pages.Insert(0, new StartupSettingsPageViewModel(() => StartupShortcut.Current));
 
             var allCategories = new List<SettingsCategoryViewModel>();
             allCategories.Add(defaultCategory);

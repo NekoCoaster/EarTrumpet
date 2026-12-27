@@ -1,5 +1,11 @@
 # Changelog
 
+## EarTrumpet Channels 2.3.1
+
+- Added a per-user Windows installer alongside the portable ZIP.
+- Added **Start with Windows** under **Settings → General → Startup**. Setup enables it by default on a fresh install. Portable copies opt in through Settings.
+- Added automatic repair of the startup shortcut when a portable copy moves and its old executable is gone.
+
 ## EarTrumpet Channels 2.3.0
 
 First stable release. Channel controls, speaker labels and icon recovery are unchanged from RC 2.
